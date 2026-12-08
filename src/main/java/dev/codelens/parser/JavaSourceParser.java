@@ -4,8 +4,8 @@ import java.util.*;
 import java.util.regex.*;
 
 /**
- * A lightweight source scanner for demonstration and code-navigation tasks.
- * It intentionally does not claim to replace the Java compiler or a full AST.
+ * Small source scanner for navigation. It strips comments before scanning
+ * and reports line numbers so results can be checked in an editor.
  */
 public class JavaSourceParser {
     private static final Pattern CLASS = Pattern.compile("\\bclass\\s+(\\w+)");
@@ -27,14 +27,14 @@ public class JavaSourceParser {
                 methods.add(new MethodInfo(className, name, line));
             }
         }
-        Set<String> methodNames = new HashSet<>();
-        methods.forEach(m -> methodNames.add(m.name()));
+        Set<String> names = new HashSet<>();
+        methods.forEach(m -> names.add(m.name()));
         Set<String> called = new HashSet<>();
         List<CallInfo> calls = new ArrayList<>();
         Matcher callMatcher = Pattern.compile("\\b(\\w+)\\s*\\(").matcher(clean);
         while (callMatcher.find()) {
             String name = callMatcher.group(1);
-            if (methodNames.contains(name)) {
+            if (names.contains(name)) {
                 called.add(name);
                 calls.add(new CallInfo(className, name));
             }
@@ -44,12 +44,9 @@ public class JavaSourceParser {
             .toList();
         return new ParseResult(className, updated, calls);
     }
-
     private String stripComments(String source) {
-        return source.replaceAll("(?s)/\\*.*?\\*/", " ")
-                     .replaceAll("(?m)//.*$", " ");
+        return source.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("(?m)//.*$", " ");
     }
-
     public record MethodInfo(String className, String name, int lineNumber, boolean called) {
         public MethodInfo(String className, String name, int lineNumber) { this(className, name, lineNumber, false); }
     }
