@@ -28,24 +28,16 @@ public class AnalysisService {
         AnalysisProject project = projects.save(new AnalysisProject(name, root.toString()));
         try (var paths = Files.walk(root)) {
             for (Path file : paths.filter(p -> p.toString().endsWith(".java")).toList()) {
-                String source = Files.readString(file);
-                var result = parser.parse(source);
-                for (var method : result.methods()) {
-                    methods.save(new CodeMethod(project.getId(), method.className(), method.name(),
-                        method.lineNumber(), method.called()));
-                }
-                for (var call : result.calls()) {
-                    edges.save(new CallEdge(project.getId(), call.caller(), call.callee()));
-                }
+                var result = parser.parse(Files.readString(file));
+                for (var method : result.methods()) methods.save(new CodeMethod(project.getId(),
+                    method.className(), method.name(), method.lineNumber(), method.called()));
+                for (var call : result.calls()) edges.save(new CallEdge(project.getId(), call.caller(), call.callee()));
             }
         }
         return project;
     }
-
     @Cacheable("projectMethods")
-    public List<CodeMethod> getMethods(Long projectId) {
-        return methods.findByProjectId(projectId);
-    }
+    public List<CodeMethod> getMethods(Long projectId) { return methods.findByProjectId(projectId); }
     public List<CallEdge> getCalls(Long projectId) { return edges.findByProjectId(projectId); }
     public List<CodeMethod> getUnused(Long projectId) {
         return getMethods(projectId).stream().filter(m -> !m.isCalled()).toList();
