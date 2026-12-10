@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class JavaSourceParserTest {
     private final JavaSourceParser parser = new JavaSourceParser();
-
     @Test void extractsClassAndMethods() {
         var result = parser.parse("class Demo { public void start() { work(); } private void work() {} }");
         assertEquals("Demo", result.className());
@@ -23,5 +22,14 @@ class JavaSourceParserTest {
     }
     @Test void handlesSourceWithoutClass() {
         assertEquals("UnknownClass", parser.parse("void sample() {}").className());
+    }
+    @Test void returnsEmptyListsForEmptyInput() {
+        var result = parser.parse("");
+        assertTrue(result.methods().isEmpty());
+        assertTrue(result.calls().isEmpty());
+    }
+    @Test void capturesLineNumbers() {
+        var result = parser.parse("class Demo {\n void work() {}\n}");
+        assertEquals(2, result.methods().get(0).lineNumber());
     }
 }

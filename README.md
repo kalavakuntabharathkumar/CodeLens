@@ -1,45 +1,42 @@
 # CodeLens — Dependency and Call-Graph Explorer
 
-A small Spring Boot service that scans Java source directories, records discovered methods and method-call references, and exposes the results through REST endpoints.
+CodeLens is a Java 17 / Spring Boot REST service for scanning local Java source folders and exploring discovered classes, methods, and method-call references. MySQL stores scan metadata and results; Spring caching avoids repeating the database lookup for method lists.
 
 ## Requirements
 - Java 17+
 - Maven 3.9+
 - MySQL 8+
 
-## Run
-1. Create a MySQL user/database, or allow the configured user to create `codelens`.
-2. Set `DB_URL`, `DB_USER`, and `DB_PASSWORD` if your local settings differ.
-3. Start the service:
+## Start
+Create a MySQL account and set environment variables if needed:
 
 ```bash
+# Windows PowerShell
+$env:DB_URL="jdbc:mysql://localhost:3306/codelens?createDatabaseIfNotExist=true"
+$env:DB_USER="root"
+$env:DB_PASSWORD="your-password"
 mvn spring-boot:run
 ```
 
-The API is available at `http://localhost:8080`.
-
-## REST API
+## API (six endpoints)
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/analyses` | Scan a local Java source directory |
+| POST | `/api/analyses` | Analyze a local Java source directory |
 | GET | `/api/analyses` | List analyses |
-| GET | `/api/analyses/{id}` | Get one analysis |
-| GET | `/api/analyses/{id}/methods` | List detected methods |
-| GET | `/api/analyses/{id}/calls` | List detected call references |
-| GET | `/api/analyses/{id}/unused` | List methods not seen as called |
+| GET | `/api/analyses/{id}` | Get analysis metadata |
+| GET | `/api/analyses/{id}/methods` | List methods |
+| GET | `/api/analyses/{id}/calls` | List call references |
+| GET | `/api/analyses/{id}/unused` | List methods not observed as called |
 
-Example request:
+Example POST body:
 
 ```json
 {"name":"Sample service","sourcePath":"C:/work/sample/src"}
 ```
 
-## Notes on parser accuracy
-This project uses a lightweight regular-expression scanner to keep the implementation approachable. It is useful for simple source exploration, but it is not a compiler-grade Java parser: overloads, nested classes, annotations, lambdas, and complex formatting can affect results. The unused-method result is therefore a heuristic and should be reviewed before acting on it.
+## Tests
+`mvn test` runs the JUnit suite. JaCoCo HTML output is written to `target/site/jacoco/index.html`.
 
-## Tests and coverage
-Run `mvn test`. JaCoCo writes its HTML report to `target/site/jacoco/index.html`.
-
-## Data model
-`analysis_projects` stores scan metadata, `code_methods` stores method declarations, and `call_edges` stores discovered call references.
+## Important limitation
+The parser is a deliberately small regex-based scanner, not a full Java AST. It works best on straightforward source code. It may miss calls across classes and can misclassify overloads, constructors, lambdas, reflection, framework entry points, and methods called from other files. Treat unused-method results as review hints, not proof. Never expose the filesystem scan endpoint to untrusted callers.
