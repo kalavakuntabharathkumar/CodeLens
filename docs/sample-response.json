@@ -1,0 +1,8 @@
+{
+  "analysis": {"id": 1, "name": "Sample service", "sourcePath": "/workspace/sample/src"},
+  "methods": [
+    {"className": "OrderService", "methodName": "createOrder", "lineNumber": 18, "called": true},
+    {"className": "OrderService", "methodName": "legacyLookup", "lineNumber": 42, "called": false}
+  ],
+  "calls": [{"caller": "OrderService", "callee": "createOrder"}]
+}
